@@ -62,36 +62,17 @@ Start-ScheduledTask RemotePrintServer
 
 O computador com a impressora passa a aparecer como impressora de rede, usando o driver IPP do próprio sistema (nada para baixar).
 
-No painel, em **Imprimir sem abrir esta página**, copie o endereço da impressora. Depois:
+### Mac e Linux (sem chave e sem senha)
 
-- **Windows** (PowerShell como administrador):
-
-  ```powershell
-  Add-Printer -Name "RemotePrint" -IppURL "ENDERECO_DO_PAINEL"
-  ```
-
-  Ou use o script [adicionar-impressora.ps1](clients/windows/adicionar-impressora.ps1).
-- **Mac** (Terminal), trocando `http://` por `ipp://`:
-
-  ```bash
-  lpadmin -p RemotePrint -E -v "ipp://IP:5000/ipp/CHAVE/IMPRESSORA" -m everywhere
-  ```
-
-  Ou use o script [adicionar-impressora.sh](clients/mac/adicionar-impressora.sh).
-
-### Mac e Linux: um comando (sem senha)
-
-Com a opção **imprimir sem senha** marcada no instalador, cole no Terminal, trocando `IP-DO-COMPUTADOR`:
+Exige a opção **imprimir sem senha**, que já vem marcada no instalador. Cole no Terminal, trocando apenas `IP-DO-COMPUTADOR`:
 
 ```bash
 sudo lpadmin -p RemotePrint -E -v "ipp://IP-DO-COMPUTADOR:5000/ipp/print" -m everywhere
 ```
 
-> **Observação:** o comando não pede usuário nem senha do RemotePrint (o `sudo` pede a do próprio computador) e não mostra nada quando dá certo. Confira com `lpstat -v RemotePrint` e remova com `sudo lpadmin -x RemotePrint`. No Linux é preciso ter o CUPS instalado e ativo; no Linux este comando ainda não foi testado.
+> **Observação:** o `sudo` pede a senha do próprio computador, não a do RemotePrint. O comando não mostra nada quando dá certo: confira com `lpstat -v RemotePrint` e remova com `sudo lpadmin -x RemotePrint`. No Linux é preciso ter o CUPS instalado e ativo; no Linux este comando ainda não foi testado.
 
-### Mac pela tela "Adicionar impressora" (sem senha)
-
-Se a opção **imprimir sem senha** foi marcada no instalador: Ajustes do Sistema > Impressoras e Scanners > Adicionar > aba **IP**:
+No Mac também é possível usar a tela: Ajustes do Sistema > Impressoras e Scanners > Adicionar > aba **IP**:
 
 | Campo | Valor |
 |---|---|
@@ -100,9 +81,21 @@ Se a opção **imprimir sem senha** foi marcada no instalador: Ajustes do Sistem
 | Fila | `ipp/print` |
 | Usar | AirPrint |
 
-Imprime na impressora padrão. Para outra, use na fila `ipp/print/NOME-DA-IMPRESSORA` (espaços como `%20`). Com essa opção, **qualquer aparelho da rede local imprime sem senha**; para desligar, execute o instalador de novo e desmarque.
+A impressão vai para a impressora padrão. Para escolher outra, use `ipp/print/NOME-DA-IMPRESSORA` (espaços como `%20`). Use o IP fixo do computador servidor. Com essa opção, **qualquer aparelho da rede local imprime sem senha**.
 
-O endereço contém uma chave derivada da senha: quem o tiver pode imprimir. Trocar a senha gera outro endereço, e as impressoras precisam ser adicionadas de novo. Use o IP fixo do computador servidor.
+### Windows
+
+No painel, em **Imprimir sem abrir esta página**, copie o endereço da impressora e execute no PowerShell como administrador:
+
+```powershell
+Add-Printer -Name "RemotePrint" -IppURL "ENDERECO_DO_PAINEL"
+```
+
+Ou use o script [adicionar-impressora.ps1](clients/windows/adicionar-impressora.ps1). Esse endereço contém uma chave derivada da senha: quem o tiver pode imprimir. Trocar a senha gera outro endereço, e a impressora precisa ser adicionada de novo.
+
+### Se a opção sem senha estiver desmarcada
+
+No Mac e no Linux, use o endereço com chave copiado do painel, começando com `ipp://` em vez de `http://`, no mesmo comando `lpadmin` ou no script [adicionar-impressora.sh](clients/mac/adicionar-impressora.sh).
 
 ## Problemas comuns
 
