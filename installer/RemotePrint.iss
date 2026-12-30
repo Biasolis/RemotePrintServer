@@ -5,7 +5,7 @@
 [Setup]
 AppId={{8F3B2C1E-6A7D-4E55-9B1C-2D9E7A41C6B3}
 AppName={#AppName}
-AppVersion=1.1.2
+AppVersion=1.2.0
 AppPublisher=Leonardo Biasoli
 AppCopyright=Copyright (c) 2026 Leonardo Biasoli
 LicenseFile=..\LICENSE
@@ -50,8 +50,24 @@ Type: filesandordirs; Name: "{app}\App_Data"
 var
   ConfigPage: TInputQueryWizardPage;
 
-procedure InitializeWizard;
+function HasLibreOffice: Boolean;
 begin
+  Result := FileExists(ExpandConstant('{commonpf}\LibreOffice\program\soffice.com')) or
+    FileExists(ExpandConstant('{commonpf32}\LibreOffice\program\soffice.com'));
+end;
+
+procedure InitializeWizard;
+var
+  Status: String;
+begin
+  if HasLibreOffice then
+    Status := 'O LibreOffice foi encontrado neste computador.'
+  else
+    Status := 'O LibreOffice NÃO foi encontrado neste computador. PDF e imagens funcionam normalmente; ' +
+      'para Word, instale-o depois em https://pt-br.libreoffice.org/baixe-ja/ (não é preciso reinstalar este programa).';
+  CreateOutputMsgPage(wpLicense, 'Aviso sobre arquivos do Word', 'Arquivos .doc e .docx exigem o LibreOffice',
+    'Para imprimir documentos do Word, este computador precisa ter o LibreOffice (gratuito) instalado. ' +
+    'A formatação pode ficar um pouco diferente do Microsoft Word.' + #13#10#13#10 + Status);
   ConfigPage := CreateInputQueryPage(wpSelectDir, 'Acesso pela rede', 'Porta e senha',
     'A porta será liberada no Firewall do Windows. A senha é pedida uma vez em cada aparelho. ' +
     'Ao atualizar, deixe a senha em branco para manter a atual.');

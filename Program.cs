@@ -45,7 +45,10 @@ builder.Services.Configure<RateLimitOptions>(builder.Configuration.GetSection("R
 builder.Services.AddSingleton<IPrinterCatalog, WindowsPrinterCatalog>();
 builder.Services.AddSingleton<PrinterService>();
 builder.Services.AddSingleton<ISpoolerQueue, WindowsSpoolerQueue>();
-builder.Services.AddSingleton<IDocumentPrinter, PdfPrintService>();
+builder.Services.AddSingleton<PdfPrintService>();
+builder.Services.AddSingleton<IDocumentPrinter>(sp => sp.GetRequiredService<PdfPrintService>());
+builder.Services.AddSingleton<IOfficeConverter, LibreOfficeConverter>();
+builder.Services.AddSingleton<IDocumentPrinter, OfficePrintService>();
 builder.Services.AddSingleton<IDocumentPrinter, ImagePrintService>();
 builder.Services.AddSingleton<TempFileStore>();
 builder.Services.AddSingleton<AccessTokenProvider>();
@@ -90,13 +93,14 @@ app.UseRouting();
 app.UseRateLimiter(); // antes da autenticação, para também frear tentativas de adivinhar o token
 app.UseMiddleware<TokenAuthMiddleware>();
 
-app.MapGet("/api/health", (IOptions<ServerOptions> s, IOptions<PrintingOptions> p, AccessTokenProvider tokens) =>
+app.MapGet("/api/health", (IOptions<ServerOptions> s, IOptions<PrintingOptions> p, AccessTokenProvider tokens, IOfficeConverter office) =>
     Results.Ok(new
     {
         status = "online",
         authRequired = tokens.Required,
         maxUploadSizeMB = s.Value.MaxUploadSizeMB,
-        maxCopies = p.Value.MaxCopies
+        maxCopies = p.Value.MaxCopies,
+        wordSupported = office.IsAvailable
     }));
 
 app.MapGet("/api/printers", (PrinterService printers) =>
@@ -127,7 +131,7 @@ app.MapGet("/api/queue", (string? printer, PrintJobService jobs, PrinterService 
         try
         {
             // O SumatraPDF registra o nome temporário; troca pelo nome que o usuário conhece.
-            var names = recent.ToDictionary(j => Path.GetFileName(j.Request.FilePath), j => j.Request.DocumentName);
+            var names = recent.ToDictionary(j => Path.GetFileNameWithoutExtension(j.Request.FilePath), j => j.Request.DocumentName);
             windows = spooler.List(installed).Select(s =>
                 names.FirstOrDefault(n => s.Document.Contains(n.Key, StringComparison.OrdinalIgnoreCase)) is { Value: { Length: > 0 } name }
                     ? s with { Document = name }
@@ -163,13 +167,8 @@ app.MapPost("/api/print", async (
     if (file.Length > serverOptions.Value.MaxUploadBytes)
         return Fail($"O arquivo excede {serverOptions.Value.MaxUploadSizeMB} MB.", StatusCodes.Status413PayloadTooLarge);
 
-    var header = new byte[FileValidator.HeaderLength];
-    int read;
-    await using (var probe = file.OpenReadStream())
-        read = await probe.ReadAtLeastAsync(header, header.Length, throwOnEndOfStream: false, ct);
-
-    if (FileValidator.Detect(file.FileName, header.AsSpan(0, read)) is not { } kind)
-        return Fail("Arquivo não suportado. Envie um PDF, PNG ou JPEG válido.");
+    if (await DetectAsync(file, ct) is not { } kind)
+        return Fail("Arquivo não suportado. Envie um PDF, PNG, JPEG, DOC ou DOCX válido.");
 
     if (printers.Resolve(form["printerName"]) is not { } printer)
         return Fail("A impressora selecionada não está instalada.");
@@ -205,6 +204,67 @@ app.MapPost("/api/print", async (
     }
 });
 
+// O navegador não exibe Word: a pré-visualização é o PDF convertido no servidor.
+app.MapPost("/api/preview", async (
+    HttpRequest request,
+    HttpResponse response,
+    TempFileStore store,
+    IOfficeConverter office,
+    IOptions<ServerOptions> serverOptions,
+    IOptions<PrintingOptions> printing,
+    CancellationToken ct) =>
+{
+    static IResult Fail(string message, int status = StatusCodes.Status400BadRequest) =>
+        Results.Json(new PrintResult(false, message), statusCode: status);
+
+    if (!request.HasFormContentType) return Fail("Envie os dados como multipart/form-data.");
+    var file = (await request.ReadFormAsync(ct)).Files.GetFile("file");
+    if (file is null || file.Length == 0) return Fail("Nenhum arquivo enviado.");
+    if (file.Length > serverOptions.Value.MaxUploadBytes)
+        return Fail($"O arquivo excede {serverOptions.Value.MaxUploadSizeMB} MB.", StatusCodes.Status413PayloadTooLarge);
+    if (await DetectAsync(file, ct) is not (DocumentKind.Doc or DocumentKind.Docx) || !office.IsAvailable)
+        return Fail("Pré-visualização indisponível para este arquivo.");
+
+    var kind = file.FileName.EndsWith(".docx", StringComparison.OrdinalIgnoreCase) ? DocumentKind.Docx : DocumentKind.Doc;
+    string path;
+    await using (var content = file.OpenReadStream())
+        path = await store.SaveAsync(content, kind, ct);
+    var folder = store.CreateWorkFolder();
+    try
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limit.CancelAfter(TimeSpan.FromSeconds(Math.Max(1, printing.Value.TimeoutSeconds)));
+        var pdf = await office.ToPdfAsync(path, folder, limit.Token);
+        response.Headers.CacheControl = "no-store";
+        return Results.Bytes(await File.ReadAllBytesAsync(pdf, ct), "application/pdf");
+    }
+    catch (PrintException ex)
+    {
+        return Fail(ex.Message, StatusCodes.Status422UnprocessableEntity);
+    }
+    catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+    {
+        return Fail("A conversão demorou demais.", StatusCodes.Status422UnprocessableEntity);
+    }
+    finally
+    {
+        store.DeleteWorkFolder(folder);
+        store.Delete(path);
+    }
+});
+
+static async Task<DocumentKind?> DetectAsync(IFormFile file, CancellationToken ct)
+{
+    var header = new byte[FileValidator.HeaderLength];
+    await using var content = file.OpenReadStream();
+    var read = await content.ReadAtLeastAsync(header, header.Length, throwOnEndOfStream: false, ct);
+    var kind = FileValidator.Detect(file.FileName, header.AsSpan(0, read));
+    if (kind != DocumentKind.Docx) return kind;
+
+    content.Position = 0;
+    return LibreOfficeConverter.IsWordPackage(content) ? kind : null;
+}
+
 app.Lifetime.ApplicationStarted.Register(() =>
 {
     var log = app.Logger;
@@ -225,8 +285,10 @@ app.Lifetime.ApplicationStarted.Register(() =>
     try { printers.GetPrinters(); }
     catch (Exception ex) { log.LogError(ex, "Não foi possível listar as impressoras. O serviço Spooler está ativo?"); }
 
-    if (app.Services.GetServices<IDocumentPrinter>().OfType<PdfPrintService>().Single().FindExecutable() is null)
-        log.LogWarning("SumatraPDF não encontrado: a impressão de PDF vai falhar (imagens funcionam)");
+    if (app.Services.GetRequiredService<PdfPrintService>().FindExecutable() is null)
+        log.LogWarning("SumatraPDF não encontrado: a impressão de PDF e Word vai falhar (imagens funcionam)");
+    if (!app.Services.GetRequiredService<IOfficeConverter>().IsAvailable)
+        log.LogWarning("LibreOffice não encontrado: arquivos .doc e .docx não serão aceitos");
 });
 
 app.Run();

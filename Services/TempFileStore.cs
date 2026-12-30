@@ -42,6 +42,31 @@ public sealed class TempFileStore
         }
     }
 
+    /// <summary>Subpasta para arquivos intermediários (conversão de Word).</summary>
+    public string CreateWorkFolder()
+    {
+        var folder = Path.Combine(Folder, Guid.NewGuid().ToString("N"));
+        _active[folder] = 0;
+        Directory.CreateDirectory(folder);
+        return folder;
+    }
+
+    public void DeleteWorkFolder(string folder)
+    {
+        try
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning("Não foi possível excluir uma pasta temporária: {Error}", ex.GetType().Name);
+        }
+        finally
+        {
+            _active.TryRemove(folder, out _);
+        }
+    }
+
     public void Delete(string path)
     {
         try
@@ -80,6 +105,15 @@ public sealed class TempFileStore
             {
                 _logger.LogDebug("Arquivo temporário ainda em uso");
             }
+        }
+        foreach (var folder in Directory.EnumerateDirectories(Folder))
+        {
+            if (_active.ContainsKey(folder)
+                || !Guid.TryParseExact(Path.GetFileName(folder), "N", out _)
+                || Directory.GetLastWriteTimeUtc(folder) > limit)
+                continue;
+            DeleteWorkFolder(folder);
+            removed++;
         }
         return removed;
     }

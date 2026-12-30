@@ -71,7 +71,6 @@ public sealed class ApiTests : IDisposable
                 services.AddSingleton<IPrinterCatalog>(_catalog);
                 services.RemoveAll<IDocumentPrinter>();
                 services.AddSingleton<IDocumentPrinter>(_printer);
-                services.AddSingleton<IDocumentPrinter>(sp => ActivatorUtilities.CreateInstance<PdfPrintService>(sp));
                 services.AddSingleton<IStartupFilter>(new RemoteAddressFilter(IPAddress.Parse(ip)));
             });
         });

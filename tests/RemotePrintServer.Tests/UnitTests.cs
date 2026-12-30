@@ -13,6 +13,8 @@ public class UnitTests
     [InlineData("a.pdf", "255044462D312E37", DocumentKind.Pdf)]
     [InlineData("A.PNG", "89504E470D0A1A0A", DocumentKind.Png)]
     [InlineData("foto.jpeg", "FFD8FFE000104A46", DocumentKind.Jpeg)]
+    [InlineData("a.docx", "504B030414000600", DocumentKind.Docx)]
+    [InlineData("a.doc", "D0CF11E0A1B11AE1", DocumentKind.Doc)]
     public void Detecta_tipos_validos(string name, string hex, DocumentKind expected) =>
         Assert.Equal(expected, FileValidator.Detect(name, Convert.FromHexString(hex)));
 

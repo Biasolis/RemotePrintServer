@@ -20,6 +20,7 @@ POST /api/print → valida → grava em App_Data/temp → fila (Channel, 1 consu
 | `GET /api/health` | não | Situação do servidor e limites |
 | `GET /api/printers` | sim | Impressoras instaladas e padrão |
 | `POST /api/print` | sim | `file`, `printerName`, `copies` |
+| `POST /api/preview` | sim | PDF convertido de um `.doc`/`.docx` |
 | `GET /api/queue?printer=` | sim | Trabalhos recentes e fila do Windows |
 | `GET /api/jobs/{id}` | sim | `queued`, `processing`, `submitted`, `failed` |
 

@@ -8,12 +8,14 @@ Imprima de qualquer aparelho da sua rede (Mac, celular, tablet, Linux ou Windows
 
 ## Requisitos
 
+> **Word (.doc e .docx) exige o [LibreOffice](https://pt-br.libreoffice.org/baixe-ja/) instalado no computador servidor.** Sem ele, PDF e imagens funcionam normalmente. A formatação pode ficar um pouco diferente do Microsoft Word: confira a pré-visualização.
+
 - Windows 10 ou 11 (64 bits) no computador ligado à impressora.
 - Driver da impressora instalado e a página de teste do Windows funcionando.
 - Permissão de administrador para instalar.
 - Computador ligado e sem suspensão na hora de imprimir.
 
-O instalador já traz tudo o que o programa precisa (.NET e leitor de PDF).
+O instalador já traz .NET e o leitor de PDF; o LibreOffice é instalado à parte.
 
 ## Instalação
 
@@ -46,7 +48,7 @@ Get-Service RemotePrintServer
 
    Use o "Endereço IPv4" do adaptador em uso. Vale reservar esse IP no roteador para ele não mudar.
 3. Digite a senha criada na instalação (cada aparelho pede uma vez).
-4. Arraste ou selecione um ou vários arquivos **PDF, PNG ou JPG** (até 25 MB cada). Toque em um arquivo para ver a pré-visualização.
+4. Arraste ou selecione um ou vários arquivos **PDF, PNG, JPG, DOC ou DOCX** (até 25 MB cada). Toque em um arquivo para ver a pré-visualização.
 5. Escolha a impressora e a quantidade de cópias (até 10) e clique em **Imprimir**. Os arquivos são enviados na ordem da lista, e você pode adicionar outros durante o envio.
 6. Acompanhe em **Fila de impressão**.
 

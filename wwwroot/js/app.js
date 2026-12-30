@@ -2,7 +2,8 @@
 
 const $ = (id) => document.getElementById(id);
 const TOKEN_KEY = 'remoteprint.token';
-const EXTENSIONS = /\.(pdf|png|jpe?g)$/i;
+const EXTENSIONS = /\.(pdf|png|jpe?g|docx?)$/i;
+const WORD = /\.docx?$/i;
 
 let token = localStorage.getItem(TOKEN_KEY) || '';
 // Cada item: { file, url, state: 'pending' | 'sending' | 'done' | 'failed', message }
@@ -27,6 +28,9 @@ async function api(url, options = {}) {
     response = await fetch(url, { ...options, headers });
   } catch {
     throw new Error('Sem conexão com o servidor.');
+  }
+  if (options.blob && response.ok) {
+    return response.blob();
   }
   const data = await response.json().catch(() => ({}));
   if (response.status === 401) {
@@ -113,37 +117,74 @@ function renderFiles() {
 
 function preview(item) {
   previewed = item;
-  const isPdf = !!item && /\.pdf$/i.test(item.file.name);
+  const name = item ? item.file.name : '';
+  const isWord = WORD.test(name);
+  // Word é mostrado pelo PDF que o servidor converte; enquanto não chega, não há endereço.
+  const pdfUrl = !item ? null : isWord ? item.pdfUrl : /\.pdf$/i.test(name) ? item.url : null;
+  const isImage = !!item && !isWord && !pdfUrl;
   // Celulares geralmente não mostram PDF dentro da página; oferecem o link.
-  const inline = isPdf && navigator.pdfViewerEnabled !== false;
+  const inline = !!pdfUrl && navigator.pdfViewerEnabled !== false;
   $('preview-empty').hidden = !!item;
-  $('paper').hidden = !item || isPdf;
+  $('paper').hidden = !isImage;
   $('preview-pdf').hidden = !inline;
-  $('preview-open').hidden = !isPdf;
-  $('preview-name').textContent = item ? item.file.name : '';
-  if (inline) {
-    $('preview-pdf').src = item.url;
-  } else {
+  $('preview-open').hidden = !pdfUrl;
+  $('preview-name').textContent = name;
+  $('preview-status').textContent = isWord && !pdfUrl ? item.previewError || 'Convertendo para pré-visualização…' : '';
+  if (!inline) {
     $('preview-pdf').removeAttribute('src');
+  } else if ($('preview-pdf').getAttribute('src') !== pdfUrl) {
+    $('preview-pdf').src = pdfUrl;
   }
-  if (isPdf) {
-    $('preview-open').href = item.url;
-  } else if (item) {
+  if (pdfUrl) {
+    $('preview-open').href = pdfUrl;
+  }
+  if (isImage) {
     $('preview-image').src = item.url;
   }
   renderFiles();
+  if (isWord && !item.pdfUrl && !item.previewError && !item.converting) {
+    convertPreview(item);
+  }
+}
+
+async function convertPreview(item) {
+  item.converting = true;
+  const body = new FormData();
+  body.append('file', item.file);
+  try {
+    const pdf = await api('/api/preview', { method: 'POST', body, blob: true });
+    item.pdfUrl = URL.createObjectURL(new Blob([pdf], { type: 'application/pdf' }));
+  } catch (error) {
+    item.previewError = error.message;
+  }
+  item.converting = false;
+  if (!items.includes(item)) {
+    release(item);
+  } else if (previewed === item) {
+    preview(item);
+  }
+}
+
+function release(item) {
+  URL.revokeObjectURL(item.url);
+  if (item.pdfUrl) {
+    URL.revokeObjectURL(item.pdfUrl);
+  }
 }
 
 function addFiles(list) {
   let first = null;
   for (const file of list) {
     if (!EXTENSIONS.test(file.name)) {
-      toast(`${file.name}: envie PDF, PNG, JPG ou JPEG.`, 'error');
+      toast(`${file.name}: envie PDF, PNG, JPG, DOC ou DOCX.`, 'error');
+    } else if (WORD.test(file.name) && !limits.wordSupported) {
+      toast(`${file.name}: instale o LibreOffice no computador servidor para imprimir Word.`, 'error');
     } else if (file.size > limits.maxUploadSizeMB * 1024 * 1024) {
       toast(`${file.name}: excede ${limits.maxUploadSizeMB} MB.`, 'error');
     } else {
       // O tipo é definido pela extensão para o navegador nunca tratar o conteúdo como página.
-      const type = /\.pdf$/i.test(file.name) ? 'application/pdf' : /\.png$/i.test(file.name) ? 'image/png' : 'image/jpeg';
+      const type = /\.pdf$/i.test(file.name) ? 'application/pdf' : /\.png$/i.test(file.name) ? 'image/png'
+        : WORD.test(file.name) ? 'application/octet-stream' : 'image/jpeg';
       const item = { file, url: URL.createObjectURL(new Blob([file], { type })), state: 'pending', message: '' };
       items.push(item);
       first = first || item;
@@ -159,7 +200,7 @@ function addFiles(list) {
 
 function removeItem(item) {
   items = items.filter((other) => other !== item);
-  URL.revokeObjectURL(item.url);
+  release(item);
   if (previewed === item) {
     preview(items[0] || null);
   } else {
@@ -293,6 +334,10 @@ async function checkHealth() {
     const data = await api('/api/health');
     limits = data;
     $('copies').max = data.maxCopies;
+    $('word-notice').classList.toggle('missing', !data.wordSupported);
+    if (!data.wordSupported) {
+      $('word-notice').textContent = 'Word (.doc e .docx) indisponível: instale o LibreOffice no computador servidor.';
+    }
     status.textContent = 'Servidor online';
     status.className = 'status online';
     if (!started) {
@@ -331,7 +376,7 @@ $('printer').addEventListener('change', () => {
 });
 $('clear').addEventListener('click', () => {
   for (const item of items) {
-    URL.revokeObjectURL(item.url);
+    release(item);
   }
   items = [];
   preview(null);

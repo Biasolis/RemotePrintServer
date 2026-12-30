@@ -33,10 +33,11 @@
         <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Selecionar arquivos">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
           <strong>Arraste um ou vários arquivos aqui</strong>
-          <span>ou toque para selecionar · PDF, PNG, JPG</span>
+          <span>ou toque para selecionar · PDF, PNG, JPG, DOC, DOCX</span>
         </div>
-        <input id="file" type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" multiple hidden>
+        <input id="file" type="file" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,application/pdf,image/png,image/jpeg,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple hidden>
 
+        <p id="word-notice" class="notice"><strong>Word (.doc e .docx):</strong> exige o LibreOffice instalado no computador servidor. A formatação pode ficar um pouco diferente do Microsoft Word; confira a pré-visualização.</p>
         <ul id="files" class="files"></ul>
         <button id="clear" type="button" class="link" hidden>Limpar lista</button>
 
@@ -62,7 +63,8 @@
         <p id="preview-empty" class="hint">Adicione um arquivo para ver como ele é.</p>
         <div id="paper" class="paper" hidden><img id="preview-image" alt="Pré-visualização da imagem"></div>
         <iframe id="preview-pdf" title="Pré-visualização do PDF" hidden></iframe>
-        <a id="preview-open" target="_blank" rel="noopener" hidden>Abrir pré-visualização do PDF</a>
+        <a id="preview-open" target="_blank" rel="noopener" hidden>Abrir pré-visualização</a>
+        <p id="preview-status" class="hint" role="status"></p>
         <p id="preview-name" class="hint"></p>
       </section>
 

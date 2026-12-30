@@ -7,5 +7,7 @@ public enum DocumentKind
 {
     Pdf,
     Png,
-    Jpeg
+    Jpeg,
+    Doc,
+    Docx
 }
