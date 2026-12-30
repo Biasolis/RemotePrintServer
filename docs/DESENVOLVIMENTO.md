@@ -143,7 +143,7 @@ Gerar o instalador, na máquina de desenvolvimento (precisa do SDK, do SumatraPD
 powershell -ExecutionPolicy Bypass -File .\scripts\build-installer.ps1
 ```
 
-O resultado é `dist\RemotePrintSetup.exe`, que já leva o .NET e o SumatraPDF (GPLv3, <https://www.sumatrapdfreader.org>). No PC de destino, instale o driver da impressora e execute o instalador como administrador. Ele:
+O resultado é `dist\RemotePrintSetup-<versão>.exe`, que já leva o .NET e o SumatraPDF (GPLv3, <https://www.sumatrapdfreader.org>). No PC de destino, instale o driver da impressora e execute o instalador como administrador. Ele:
 
 - pede a **porta** e a **senha de acesso** (é ela que a tela pede; o arquivo `access-token.txt` só vale para quem roda com `dotnet run` sem senha configurada);
 - cria o serviço `RemotePrintServer`, com início automático;

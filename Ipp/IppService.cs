@@ -121,7 +121,7 @@ public sealed class IppService(
 
             string path;
             DocumentKind kind;
-            if (header.AsSpan(0, read).StartsWith("RaS2"u8))
+            if (header.AsSpan(0, read).StartsWith("RaS2"u8) || header.AsSpan(0, read).StartsWith("UNIRAST"u8))
             {
                 var converted = Path.Combine(folder, "raster.pdf");
                 await using (var output = File.Create(converted))
@@ -255,7 +255,7 @@ public sealed class IppService(
             .Add(Tag.Text, "printer-info", $"RemotePrint - {printer}")
             .Add(Tag.Text, "printer-location", Environment.MachineName)
             .Add(Tag.Text, "printer-make-and-model", "RemotePrint IPP")
-            .Add(Tag.Text, "printer-device-id", "MFG:RemotePrint;MDL:IPP;CMD:PDF,PWGRaster,JPEG;")
+            .Add(Tag.Text, "printer-device-id", "MFG:RemotePrint;MDL:IPP;CMD:PDF,URF,PWGRaster,JPEG;")
             .Add(Tag.Uri, "printer-uuid", $"urn:uuid:{uuid}")
             .Add(Tag.Uri, "printer-more-info", uri.Replace("ipp://", "http://"))
             .Add(Tag.Enum, "printer-state", queue.Recent(20).Any(j => j.Status == JobStates.Processing) ? 4 : 3)
@@ -273,7 +273,9 @@ public sealed class IppService(
             .Add(Tag.Language, "natural-language-configured", "pt-br")
             .Add(Tag.Language, "generated-natural-language-supported", "pt-br")
             .Add(Tag.Mime, "document-format-default", "application/octet-stream")
-            .Add(Tag.Mime, "document-format-supported", "application/octet-stream", "application/pdf", "image/pwg-raster", "image/jpeg")
+            .Add(Tag.Mime, "document-format-supported", "application/octet-stream", "application/pdf", "image/urf", "image/pwg-raster", "image/jpeg")
+            // Sem este atributo o macOS não oferece o driver AirPrint na tela "Adicionar impressora".
+            .Add(Tag.Keyword, "urf-supported", "V1.4", "CP1", "W8", "SRGB24", "RS300", "IS1", "MT1", "OB9", "PQ4")
             .Add(Tag.Keyword, "compression-supported", "none")
             .Add(Tag.Keyword, "pdl-override-supported", "attempted")
             .Add(Tag.Keyword, "job-creation-attributes-supported", "copies", "media", "media-col", "sides", "print-color-mode", "print-quality")

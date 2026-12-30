@@ -14,8 +14,16 @@ public static class PwgRaster
 
     public static void ToPdf(Stream raster, Stream pdf)
     {
+        // Dois formatos com a mesma compressão: PWG ("RaS2") e Apple Raster/AirPrint ("UNIRAST").
         var sync = new byte[4];
-        if (raster.ReadAtLeast(sync, 4, false) != 4 || Encoding.ASCII.GetString(sync) != "RaS2") throw Invalid();
+        if (raster.ReadAtLeast(sync, 4, false) != 4) throw Invalid();
+        var apple = Encoding.ASCII.GetString(sync) == "UNIR";
+        if (apple)
+        {
+            var rest = new byte[8]; // "AST\0" e a quantidade de páginas
+            if (raster.ReadAtLeast(rest, 8, false) != 8 || Encoding.ASCII.GetString(rest, 0, 4) != "AST\0") throw Invalid();
+        }
+        else if (Encoding.ASCII.GetString(sync) != "RaS2") throw Invalid();
 
         var offsets = new SortedDictionary<int, long>();
         var pages = new List<int>();
@@ -35,17 +43,32 @@ public static class PwgRaster
         }
 
         Write("%PDF-1.5\n");
-        var header = new byte[HeaderSize];
+        var header = new byte[apple ? 32 : HeaderSize];
         while (true)
         {
-            var read = raster.ReadAtLeast(header, HeaderSize, false);
+            var read = raster.ReadAtLeast(header, header.Length, false);
             if (read == 0) break;
-            if (read != HeaderSize || pages.Count >= MaxPages) throw Invalid();
+            if (read != header.Length || pages.Count >= MaxPages) throw Invalid();
 
             uint Field(int offset) => BinaryPrimitives.ReadUInt32BigEndian(header.AsSpan(offset));
-            int dpiX = (int)Field(276), dpiY = (int)Field(280), width = (int)Field(372), height = (int)Field(376);
-            var (bits, lineBytes, space) = (Field(388), (long)Field(392), Field(400));
-            var channels = space == SRgb ? 3 : 1;
+            int dpiX, dpiY, width, height, channels;
+            uint bits, space;
+            long lineBytes;
+            if (apple)
+            {
+                bits = header[0];
+                space = header[1] switch { 0 => SGray, 1 => SRgb, _ => 0u };
+                (width, height, dpiX) = ((int)Field(12), (int)Field(16), (int)Field(20));
+                dpiY = dpiX;
+                channels = space == SRgb ? 3 : 1;
+                lineBytes = (long)width * channels;
+            }
+            else
+            {
+                (dpiX, dpiY, width, height) = ((int)Field(276), (int)Field(280), (int)Field(372), (int)Field(376));
+                (bits, lineBytes, space) = (Field(388), Field(392), Field(400));
+                channels = space == SRgb ? 3 : 1;
+            }
             if (space is not (SGray or SRgb) || bits != 8 * channels
                 || width is <= 0 or > MaxSide || height is <= 0 or > MaxSide
                 || dpiX is <= 0 or > 2400 || dpiY is <= 0 or > 2400 || lineBytes != (long)width * channels)
@@ -53,7 +76,7 @@ public static class PwgRaster
 
             var compressed = new MemoryStream();
             using (var zlib = new ZLibStream(compressed, CompressionLevel.Fastest, leaveOpen: true))
-                Decode(raster, zlib, (int)lineBytes, height, channels);
+                Decode(raster, zlib, (int)lineBytes, height, channels, apple);
 
             var (image, content, page) = (next++, next++, next++);
             Stream(image, $"/Type/XObject/Subtype/Image/Width {width}/Height {height}/BitsPerComponent 8" +
@@ -79,7 +102,7 @@ public static class PwgRaster
         Write($"trailer\n<</Size {next}/Root 1 0 R>>\nstartxref\n{xref}\n%%EOF");
     }
 
-    private static void Decode(Stream input, Stream output, int lineBytes, int height, int pixel)
+    private static void Decode(Stream input, Stream output, int lineBytes, int height, int pixel, bool whiteFill)
     {
         var line = new byte[lineBytes];
         var y = 0;
@@ -90,7 +113,13 @@ public static class PwgRaster
             while (x < lineBytes)
             {
                 var control = Next(input);
-                if (control == 128) throw Invalid();
+                // Apple Raster: 128 completa a linha em branco (reservado no PWG).
+                if (control == 128)
+                {
+                    if (!whiteFill) throw Invalid();
+                    line.AsSpan(x).Fill(0xFF);
+                    break;
+                }
                 var count = control < 128 ? control + 1 : 257 - control;
                 if (x + count * pixel > lineBytes) throw Invalid();
 

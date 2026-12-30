@@ -71,6 +71,7 @@
       <section class="card queue" aria-labelledby="ipp-title">
         <h2 id="ipp-title">Imprimir sem abrir esta página</h2>
         <p class="hint">Adicione o servidor como impressora no Windows ou no Mac, usando o driver que o próprio sistema já tem. O endereço inclui uma chave de acesso: não o compartilhe.</p>
+        <p id="ipp-open" class="notice" hidden></p>
         <ul id="ipp-list" class="files"></ul>
         <p class="hint">Windows (PowerShell como administrador): <code>Add-Printer -Name "RemotePrint" -IppURL "ENDEREÇO"</code></p>
         <p class="hint">Mac (Terminal): <code>lpadmin -p RemotePrint -E -v "ENDEREÇO" -m everywhere</code> — troque o início <code>http://</code> por <code>ipp://</code>.</p>

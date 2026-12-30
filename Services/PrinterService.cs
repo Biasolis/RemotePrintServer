@@ -43,6 +43,19 @@ public sealed class PrinterService(
         return new PrinterInfo(true, windowsDefault, selected, printers);
     }
 
+    // Abrem janelas no computador servidor: não servem como destino automático.
+    private static readonly string[] Interactive = ["Print to PDF", "OneNote", "Fax", "XPS"];
+
+    /// <summary>Destino de quem não escolhe impressora: a configurada, a padrão do Windows ou a primeira física.</summary>
+    public string? DefaultTarget()
+    {
+        var installed = catalog.GetInstalled();
+        bool Physical(string name) => !Interactive.Any(word => name.Contains(word, StringComparison.OrdinalIgnoreCase));
+        var windows = catalog.GetDefault();
+        return Match(installed, options.Value.DefaultPrinter)
+            ?? (windows is not null && Physical(windows) ? windows : installed.FirstOrDefault(Physical));
+    }
+
     /// <summary>Retorna o nome exatamente como o Windows o registra, ou null.</summary>
     public string? Resolve(string? name) => Match(catalog.GetInstalled(), name);
 

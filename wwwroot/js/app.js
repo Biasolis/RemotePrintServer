@@ -236,7 +236,12 @@ async function loadPrinters() {
 
 async function loadAddresses() {
   try {
-    const addresses = await api('/api/ipp');
+    const data = await api('/api/ipp');
+    $('ipp-open').hidden = !data.openAddress;
+    $('ipp-open').textContent = data.openAddress
+      ? `Mac, sem senha: Ajustes > Impressoras > Adicionar > IP. Endereço: ${data.openAddress} · Protocolo: IPP · Fila: ipp/print (${data.openPrinter || 'nenhuma impressora física'}) · Usar: AirPrint.`
+      : '';
+    const addresses = data.printers;
     renderList('ipp-list', addresses.map((address) => {
       const element = row(address.name, address.url, '');
       const copy = document.createElement('button');

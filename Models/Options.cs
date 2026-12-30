@@ -14,6 +14,8 @@ public sealed class PrintingOptions
     public int TimeoutSeconds { get; set; } = 120;
     public string SumatraPdfPath { get; set; } = @"C:\Tools\SumatraPDF.exe";
     public string LibreOfficePath { get; set; } = @"C:\Program Files\LibreOffice\program\soffice.com";
+    /// <summary>Aceita IPP sem chave nem senha de qualquer aparelho da rede local.</summary>
+    public bool OpenIpp { get; set; }
     public int QueueCapacity { get; set; } = 20;
     public int ResponseWaitSeconds { get; set; } = 30;
     public int MaxImageMegapixels { get; set; } = 60;

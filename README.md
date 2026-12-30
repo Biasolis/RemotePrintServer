@@ -4,7 +4,7 @@ Imprima de qualquer aparelho da sua rede (Mac, celular, tablet, Linux ou Windows
 
 ## Download
 
-**[Baixar o instalador (RemotePrintSetup.exe)](https://git.ledcloud.com.br/leonardo.biasoli/RemotePrintServer/releases)** — na versão mais recente, clique em `RemotePrintSetup.exe`.
+**[Baixar o instalador (RemotePrintSetup-versão.exe)](https://git.ledcloud.com.br/leonardo.biasoli/RemotePrintServer/releases)** — na versão mais recente, clique no arquivo `RemotePrintSetup-x.y.z.exe`.
 
 ## Requisitos
 
@@ -20,21 +20,25 @@ O instalador já traz .NET e o leitor de PDF; o LibreOffice é instalado à part
 ## Instalação
 
 1. Instale o driver da impressora (no site do fabricante) e imprima a página de teste.
-2. Baixe e execute o `RemotePrintSetup.exe`. O instalador não é assinado digitalmente: se o Windows avisar que o editor é desconhecido, confira se o arquivo veio do link acima e clique em **Mais informações > Executar assim mesmo**.
+2. Baixe e execute o `RemotePrintSetup-x.y.z.exe`. O instalador não é assinado digitalmente: se o Windows avisar que o editor é desconhecido, confira se o arquivo veio do link acima e clique em **Mais informações > Executar assim mesmo**.
 3. Na tela **Porta e senha**, mantenha a porta `5000` (ou escolha outra) e crie uma **senha** de pelo menos 8 caracteres, sem espaços nem acentos.
 4. Nas opções:
    - **Redes públicas:** marque só se a sua rede aparecer como Pública no Windows e você não quiser mudá-la para Privada.
-   - **LocalSystem:** deixe desmarcado. Marque apenas se a impressora não aparecer na lista.
-5. Conclua. O serviço já fica rodando.
+   - **Início automático:** mantenha **Iniciar quando eu entrar no Windows**. O modo serviço inicia sem login, mas várias impressoras recusam imprimir assim.
+5. Conclua. O programa já fica rodando, sem janela.
 
 ## Início automático
 
-Não é preciso configurar nada. O RemotePrint Server é instalado como **serviço do Windows** com início automático: ele sobe sozinho quando o computador liga, mesmo antes de alguém entrar na conta, e reinicia se falhar.
+O RemotePrint Server inicia sozinho quando você entra no Windows, na sua conta, e usa as suas impressoras. O computador precisa estar com a sessão iniciada (pode estar bloqueado) e sem suspensão.
 
-Para conferir, no PowerShell:
+Para conferir ou reiniciar, no PowerShell:
 
 ```powershell
-Get-Service RemotePrintServer
+Get-ScheduledTask RemotePrintServer
+```
+
+```powershell
+Start-ScheduledTask RemotePrintServer
 ```
 
 ## Como usar
@@ -75,6 +79,19 @@ No painel, em **Imprimir sem abrir esta página**, copie o endereço da impresso
 
   Ou use o script [adicionar-impressora.sh](clients/mac/adicionar-impressora.sh).
 
+### Mac pela tela "Adicionar impressora" (sem senha)
+
+Se a opção **imprimir sem senha** foi marcada no instalador: Ajustes do Sistema > Impressoras e Scanners > Adicionar > aba **IP**:
+
+| Campo | Valor |
+|---|---|
+| Endereço | `IP-DO-COMPUTADOR:5000` |
+| Protocolo | Internet Printing Protocol - IPP |
+| Fila | `ipp/print` |
+| Usar | AirPrint |
+
+Imprime na impressora padrão. Para outra, use na fila `ipp/print/NOME-DA-IMPRESSORA` (espaços como `%20`). Com essa opção, **qualquer aparelho da rede local imprime sem senha**; para desligar, execute o instalador de novo e desmarque.
+
 O endereço contém uma chave derivada da senha: quem o tiver pode imprimir. Trocar a senha gera outro endereço, e as impressoras precisam ser adicionadas de novo. Use o IP fixo do computador servidor.
 
 ## Problemas comuns
@@ -83,7 +100,7 @@ O endereço contém uma chave derivada da senha: quem o tiver pode imprimir. Tro
 |---|---|
 | Outro aparelho não abre a página | Mesma rede (rede de convidados costuma isolar); rede do Windows marcada como Privada; IP correto; computador sem suspensão |
 | Senha recusada | Execute o instalador de novo e defina outra senha |
-| Impressora não aparece | Confirme o driver; reinstale marcando **LocalSystem** |
+| Impressora não aparece ou "o Windows recusou o trabalho" | Confirme o driver e use o modo **Iniciar quando eu entrar no Windows** |
 | "Enviado", mas não imprime | Veja papel, tinta, cabo e a fila do Windows |
 | Tempo limite | Não use "Microsoft Print to PDF", OneNote ou Fax: eles abrem janelas no computador |
 | "Acesso permitido apenas pela rede local" | Desligue a VPN do aparelho |
@@ -93,7 +110,7 @@ Erros do serviço ficam no **Visualizador de Eventos > Logs do Windows > Aplicat
 
 ## Atualizar e remover
 
-- **Atualizar:** execute o instalador novo. Deixe a senha em branco para manter a atual.
+- **Atualizar:** execute o instalador novo. Quando ele perguntar se deve manter a porta e a senha atuais, responda **Sim**.
 - **Remover:** Configurações > Aplicativos > Aplicativos instalados > RemotePrint Server > Desinstalar.
 
 ## Segurança

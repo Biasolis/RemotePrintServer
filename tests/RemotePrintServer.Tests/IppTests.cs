@@ -144,6 +144,42 @@ public sealed class IppTests : IDisposable
     public void Raster_truncado_e_recusado() =>
         Assert.Throws<PrintException>(() => PwgRaster.ToPdf(new MemoryStream(Raster()[..^2]), new MemoryStream()));
 
+    [Fact]
+    public async Task Apple_raster_vira_pdf_e_preenche_a_linha_em_branco()
+    {
+        var page = new byte[32];
+        page[0] = 24;
+        page[1] = 1;
+        BinaryPrimitives.WriteUInt32BigEndian(page.AsSpan(12), 4);
+        BinaryPrimitives.WriteUInt32BigEndian(page.AsSpan(16), 2);
+        BinaryPrimitives.WriteUInt32BigEndian(page.AsSpan(20), 300);
+        byte[] document = [.. "UNIRAST\0"u8.ToArray(), 0, 0, 0, 1, .. page, 1, 0x80];
+
+        var output = new MemoryStream();
+        PwgRaster.ToPdf(new MemoryStream(document), output);
+        Assert.Contains("/Width 4/Height 2", Encoding.Latin1.GetString(output.ToArray()));
+
+        var (_, reply) = await Send(0x0002, document);
+        Assert.Equal(0, reply!.Code);
+    }
+
+    [Theory]
+    [InlineData(false, "/ipp/print", HttpStatusCode.NotFound)]
+    [InlineData(true, "/ipp/print", HttpStatusCode.OK)]
+    [InlineData(true, "/", HttpStatusCode.OK)]
+    [InlineData(true, "/ipp/print/Outra", HttpStatusCode.OK)]
+    public async Task Ipp_sem_chave_so_quando_habilitado(bool open, string path, HttpStatusCode expected)
+    {
+        var factory = _factory.WithWebHostBuilder(b => b.UseSetting("Printing:OpenIpp", open.ToString()));
+        var request = new IppMessage { Code = 0x000B, RequestId = 1 };
+        request.Group(Tag.Operation).Add(Tag.Charset, "attributes-charset", "utf-8");
+        var content = new ByteArrayContent(request.Encode());
+        content.Headers.ContentType = new MediaTypeHeaderValue("application/ipp");
+
+        var response = await factory.CreateClient().PostAsync(path, content);
+        Assert.Equal(expected, response.StatusCode);
+    }
+
     public void Dispose()
     {
         _factory.Dispose();

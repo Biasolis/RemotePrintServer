@@ -65,7 +65,8 @@ builder.Services.AddOptions<Microsoft.AspNetCore.RateLimiting.RateLimiterOptions
         limiter.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
         {
             // Os drivers consultam a impressora várias vezes por trabalho: limite próprio.
-            if (context.Request.Path.StartsWithSegments("/ipp"))
+            if (context.Request.Path.StartsWithSegments("/ipp")
+                || context.Request.ContentType?.StartsWith("application/ipp", StringComparison.OrdinalIgnoreCase) == true)
                 return RateLimitPartition.GetFixedWindowLimiter($"ipp:{context.Connection.RemoteIpAddress}",
                     _ => new FixedWindowRateLimiterOptions { PermitLimit = 600, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 });
 

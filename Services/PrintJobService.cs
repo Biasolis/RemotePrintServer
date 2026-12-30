@@ -133,7 +133,9 @@ public sealed class PrintJobService : BackgroundService
         catch (PrintException ex)
         {
             message = ex.Message;
-            _logger.LogError("Trabalho {JobId} falhou: {Message} ({Cause})", job.Id, ex.Message, ex.InnerException?.GetType().Name);
+            _logger.LogError("Trabalho {JobId} falhou: {Message} ({Cause})", job.Id, ex.Message, ex.InnerException is System.ComponentModel.Win32Exception native
+                ? $"Win32 {native.NativeErrorCode}: {native.Message}"
+                : ex.InnerException?.GetType().Name);
         }
         catch (Exception ex)
         {
