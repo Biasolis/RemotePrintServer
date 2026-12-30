@@ -242,6 +242,10 @@ async function loadAddresses() {
       ? `Mac, sem senha: Ajustes > Impressoras > Adicionar > IP. Endereço: ${data.openAddress} · Protocolo: IPP · Fila: ipp/print (${data.openPrinter || 'nenhuma impressora física'}) · Usar: AirPrint.`
       : '';
     const addresses = data.printers;
+    if (data.openAddress) {
+      $('lpadmin').textContent = `sudo lpadmin -p RemotePrint -E -v "ipp://${data.openAddress}/ipp/print" -m everywhere`;
+      $('lpadmin-note').textContent = 'Copie e cole como está: não pede usuário nem senha do RemotePrint. O sudo pede a senha do próprio computador.';
+    }
     renderList('ipp-list', addresses.map((address) => {
       const element = row(address.name, address.url, '');
       const copy = document.createElement('button');

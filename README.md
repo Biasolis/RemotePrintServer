@@ -79,6 +79,16 @@ No painel, em **Imprimir sem abrir esta página**, copie o endereço da impresso
 
   Ou use o script [adicionar-impressora.sh](clients/mac/adicionar-impressora.sh).
 
+### Mac e Linux: um comando (sem senha)
+
+Com a opção **imprimir sem senha** marcada no instalador, cole no Terminal, trocando `IP-DO-COMPUTADOR`:
+
+```bash
+sudo lpadmin -p RemotePrint -E -v "ipp://IP-DO-COMPUTADOR:5000/ipp/print" -m everywhere
+```
+
+> **Observação:** o comando não pede usuário nem senha do RemotePrint (o `sudo` pede a do próprio computador) e não mostra nada quando dá certo. Confira com `lpstat -v RemotePrint` e remova com `sudo lpadmin -x RemotePrint`. No Linux é preciso ter o CUPS instalado e ativo; no Linux este comando ainda não foi testado.
+
 ### Mac pela tela "Adicionar impressora" (sem senha)
 
 Se a opção **imprimir sem senha** foi marcada no instalador: Ajustes do Sistema > Impressoras e Scanners > Adicionar > aba **IP**:

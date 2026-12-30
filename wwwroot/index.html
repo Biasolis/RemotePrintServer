@@ -74,7 +74,9 @@
         <p id="ipp-open" class="notice" hidden></p>
         <ul id="ipp-list" class="files"></ul>
         <p class="hint">Windows (PowerShell como administrador): <code>Add-Printer -Name "RemotePrint" -IppURL "ENDEREÇO"</code></p>
-        <p class="hint">Mac (Terminal): <code>lpadmin -p RemotePrint -E -v "ENDEREÇO" -m everywhere</code> — troque o início <code>http://</code> por <code>ipp://</code>.</p>
+        <p class="hint"><strong>Mac e Linux</strong> (Terminal, com CUPS; no Linux ainda não testado):</p>
+        <p class="hint"><code id="lpadmin">sudo lpadmin -p RemotePrint -E -v "ENDEREÇO" -m everywhere</code></p>
+        <p class="hint" id="lpadmin-note">Troque ENDEREÇO pelo endereço da impressora acima, começando com <code>ipp://</code>.</p>
       </section>
 
       <section class="card queue" aria-labelledby="queue-title">

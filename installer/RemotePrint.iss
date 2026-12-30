@@ -1,7 +1,7 @@
 ﻿; Instalador do RemotePrint Server. Compile com scripts\build-installer.ps1.
 #define AppName "RemotePrint Server"
 #define ServiceName "RemotePrintServer"
-#define AppVersion "1.5.1"
+#define AppVersion "1.5.2"
 
 [Setup]
 AppId={{8F3B2C1E-6A7D-4E55-9B1C-2D9E7A41C6B3}
