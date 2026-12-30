@@ -54,6 +54,29 @@ Get-Service RemotePrintServer
 
 "Enviado" significa que o Windows recebeu o documento, não que o papel já saiu.
 
+## Imprimir sem abrir o painel
+
+O computador com a impressora passa a aparecer como impressora de rede, usando o driver IPP do próprio sistema (nada para baixar).
+
+No painel, em **Imprimir sem abrir esta página**, copie o endereço da impressora. Depois:
+
+- **Windows** (PowerShell como administrador):
+
+  ```powershell
+  Add-Printer -Name "RemotePrint" -IppURL "ENDERECO_DO_PAINEL"
+  ```
+
+  Ou use o script [adicionar-impressora.ps1](clients/windows/adicionar-impressora.ps1).
+- **Mac** (Terminal), trocando `http://` por `ipp://`:
+
+  ```bash
+  lpadmin -p RemotePrint -E -v "ipp://IP:5000/ipp/CHAVE/IMPRESSORA" -m everywhere
+  ```
+
+  Ou use o script [adicionar-impressora.sh](clients/mac/adicionar-impressora.sh).
+
+O endereço contém uma chave derivada da senha: quem o tiver pode imprimir. Trocar a senha gera outro endereço, e as impressoras precisam ser adicionadas de novo. Use o IP fixo do computador servidor.
+
 ## Problemas comuns
 
 | Sintoma | O que fazer |

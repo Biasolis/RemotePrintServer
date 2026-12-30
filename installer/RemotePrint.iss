@@ -5,7 +5,7 @@
 [Setup]
 AppId={{8F3B2C1E-6A7D-4E55-9B1C-2D9E7A41C6B3}
 AppName={#AppName}
-AppVersion=1.2.0
+AppVersion=1.3.0
 AppPublisher=Leonardo Biasoli
 AppCopyright=Copyright (c) 2026 Leonardo Biasoli
 LicenseFile=..\LICENSE

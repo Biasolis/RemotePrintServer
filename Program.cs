@@ -4,6 +4,7 @@ using System.Net.Sockets;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.Options;
+using RemotePrintServer.Ipp;
 using RemotePrintServer.Middleware;
 using RemotePrintServer.Models;
 using RemotePrintServer.Services;
@@ -53,6 +54,7 @@ builder.Services.AddSingleton<IDocumentPrinter, ImagePrintService>();
 builder.Services.AddSingleton<TempFileStore>();
 builder.Services.AddSingleton<AccessTokenProvider>();
 builder.Services.AddSingleton<PrintJobService>();
+builder.Services.AddSingleton<IppService>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<PrintJobService>());
 builder.Services.AddHostedService<TempCleanupService>();
 
@@ -62,6 +64,11 @@ builder.Services.AddOptions<Microsoft.AspNetCore.RateLimiting.RateLimiterOptions
     {
         limiter.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
         {
+            // Os drivers consultam a impressora várias vezes por trabalho: limite próprio.
+            if (context.Request.Path.StartsWithSegments("/ipp"))
+                return RateLimitPartition.GetFixedWindowLimiter($"ipp:{context.Connection.RemoteIpAddress}",
+                    _ => new FixedWindowRateLimiterOptions { PermitLimit = 600, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 });
+
             if (!context.Request.Path.StartsWithSegments("/api"))
                 return RateLimitPartition.GetNoLimiter("static");
 
@@ -92,6 +99,8 @@ app.UseStaticFiles();
 app.UseRouting();
 app.UseRateLimiter(); // antes da autenticação, para também frear tentativas de adivinhar o token
 app.UseMiddleware<TokenAuthMiddleware>();
+
+app.MapIpp();
 
 app.MapGet("/api/health", (IOptions<ServerOptions> s, IOptions<PrintingOptions> p, AccessTokenProvider tokens, IOfficeConverter office) =>
     Results.Ok(new

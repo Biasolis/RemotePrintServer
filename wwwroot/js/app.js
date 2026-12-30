@@ -220,6 +220,7 @@ async function loadPrinters() {
     }));
     select.value = data.printers.includes(previous) ? previous : data.selectedPrinter;
     showApp();
+    loadAddresses();
   } catch (error) {
     select.replaceChildren();
     if (error.status !== 401) {
@@ -230,6 +231,32 @@ async function loadPrinters() {
     $('refresh').disabled = false;
     updateButton();
     loadQueue();
+  }
+}
+
+async function loadAddresses() {
+  try {
+    const addresses = await api('/api/ipp');
+    renderList('ipp-list', addresses.map((address) => {
+      const element = row(address.name, address.url, '');
+      const copy = document.createElement('button');
+      copy.type = 'button';
+      copy.className = 'ghost';
+      copy.textContent = 'Copiar';
+      copy.addEventListener('click', () => {
+        // Sem HTTPS, navigator.clipboard não existe: seleciona para o usuário copiar.
+        const range = document.createRange();
+        range.selectNodeContents(element.querySelector('small'));
+        window.getSelection().removeAllRanges();
+        window.getSelection().addRange(range);
+        document.execCommand('copy');
+        toast('Endereço copiado.');
+      });
+      element.append(copy);
+      return element;
+    }), 'Nenhuma impressora.');
+  } catch {
+    renderList('ipp-list', [], 'Não foi possível obter os endereços.');
   }
 }
 

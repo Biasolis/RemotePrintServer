@@ -41,7 +41,14 @@ public sealed class AccessTokenProvider
         }
 
         _hash = SHA256.HashData(Encoding.UTF8.GetBytes(token));
+        IppKey = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("ipp:" + token)))[..20].ToLowerInvariant();
     }
+
+    /// <summary>Chave do endereço IPP; muda quando a senha muda.</summary>
+    public string IppKey { get; } = "aberto";
+
+    public bool IsIppKey(string candidate) =>
+        CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(IppKey), Encoding.UTF8.GetBytes(candidate));
 
     public bool IsValid(string? candidate) =>
         !Required ||
