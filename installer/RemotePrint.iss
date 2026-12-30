@@ -5,7 +5,10 @@
 [Setup]
 AppId={{8F3B2C1E-6A7D-4E55-9B1C-2D9E7A41C6B3}
 AppName={#AppName}
-AppVersion=1.1.1
+AppVersion=1.1.2
+AppPublisher=Leonardo Biasoli
+AppCopyright=Copyright (c) 2026 Leonardo Biasoli
+LicenseFile=..\LICENSE
 DefaultDirName={autopf}\{#AppName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=admin
@@ -28,6 +31,7 @@ Name: localsystem; Description: "Rodar o serviço como LocalSystem (marque se a 
 Name: desktopicon; Description: "Criar atalho na área de trabalho"
 
 [Files]
+Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 Source: "..\THIRD-PARTY.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\dist\app\*"; DestDir: "{app}"; Excludes: "App_Data\*"; Flags: ignoreversion recursesubdirs createallsubdirs
 

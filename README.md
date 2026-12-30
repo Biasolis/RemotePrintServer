@@ -75,6 +75,10 @@ Erros do serviço ficam no **Visualizador de Eventos > Logs do Windows > Aplicat
 
 A conexão é HTTP, **sem criptografia**. Use somente em rede local de confiança e nunca redirecione a porta no roteador para a internet. Quem tem a senha pode imprimir e ver os nomes dos documentos na fila.
 
+## Licença
+
+Copyright (c) 2026 Leonardo Biasoli. **Todos os direitos reservados.** É permitido instalar e usar o instalador oficial; copiar, modificar, redistribuir ou vender exige autorização por escrito. Veja [LICENSE](LICENSE).
+
 ## Desenvolvimento
 
 Compilação, testes e geração do instalador: [docs/DESENVOLVIMENTO.md](docs/DESENVOLVIMENTO.md). Componentes de terceiros: [THIRD-PARTY.md](THIRD-PARTY.md).

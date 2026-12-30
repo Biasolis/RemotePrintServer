@@ -1,0 +1,35 @@
+﻿RemotePrint Server - Licença de uso
+
+Copyright (c) 2026 Leonardo Biasoli. Todos os direitos reservados.
+
+Este software, seu código-fonte, documentação e instalador (o "Software") pertencem
+ao titular acima e são protegidos pela legislação de direitos autorais e de software
+(no Brasil, Leis nº 9.609/1998 e nº 9.610/1998). O Software não é de código aberto.
+
+1. Uso permitido
+   É permitido baixar o instalador oficial e instalá-lo e usá-lo, sem modificações,
+   em computadores próprios ou da própria organização.
+
+2. O que exige autorização prévia e por escrito do titular
+   a) copiar, publicar, redistribuir ou hospedar o Software ou parte dele;
+   b) modificar, traduzir, adaptar ou criar obras derivadas;
+   c) vender, alugar, sublicenciar ou oferecer o Software como produto ou serviço;
+   d) usar o código-fonte, no todo ou em parte, em outro software;
+   e) fazer engenharia reversa, salvo quando a lei expressamente permitir;
+   f) remover ou alterar este aviso ou os avisos de autoria.
+
+   A disponibilidade do código em um repositório público não concede nenhuma dessas
+   permissões. Direitos que os termos da plataforma de hospedagem concedam aos seus
+   usuários (como visualizar e fazer fork dentro dela) permanecem limitados a eles.
+
+3. Componentes de terceiros
+   Os componentes listados em THIRD-PARTY.md seguem as licenças dos respectivos
+   autores, e nada neste texto as restringe.
+
+4. Ausência de garantia
+   O Software é fornecido "no estado em que se encontra", sem garantias de qualquer
+   tipo. Na máxima extensão permitida pela lei, o titular não responde por danos
+   decorrentes do uso ou da impossibilidade de uso do Software.
+
+5. Término
+   O descumprimento destas condições encerra automaticamente a permissão de uso.
